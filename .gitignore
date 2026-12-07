@@ -1,0 +1,7 @@
+*.opt
+*.bak
+*.~u
+*.bootinfo
+*.compileinfo
+*.mp4
+*.precompilecache
