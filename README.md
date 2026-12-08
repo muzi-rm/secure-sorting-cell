@@ -83,7 +83,7 @@ The signals are packed as bits into single registers. This is because they are b
 3. Run `py -3.13 simulator/simulator.py`
 4. On the HMI: **Reset → Start**
 
-![Simulator running](screenshots/16-simulator-running.png)
+
 
 
 
