@@ -1,13 +1,12 @@
 PROGRAM PLC_PRG
 VAR
-	Running	: BOOL;		//PLC's memory
-	Step	: INT := 1;	//1=Conveying 2=Pushing 3=Retracting 4=Fault
-	StartEdge : R_TRIG; //Detects the moment the Start button is pressed
-	ResetEdge : R_TRIG; //Detects the moment the Reset button is pressed
-	BoxEdge	:R_TRIG;	//Detects the moment the box arrives at the pusher
-	PushTimer : TON;	//Timeout for pushing
-	RetractTimer : TON;	//Timeout for retracting
-	MotorTimer	: TON;	//Timeout for Motor
+	xRunning	: BOOL;		//PLC's memory
+	iStep	: INT := 1;	//1=Conveying 2=Pushing 3=Retracting 4=Fault
+	fbStartEdge : R_TRIG; //Detects the moment the Start button is pressed
+	fbResetEdge : R_TRIG; //Detects the moment the Reset button is pressed
+	fbBoxEdge	:R_TRIG;	//Detects the moment the box arrives at the pusher
+	fbPusher	: FB_Pusher;	//Instance of FB_Pusher
+	fbConveyor	: FB_Conveyor; //Instance of FB_Conveyor
 	
 END_VAR
 
@@ -17,63 +16,66 @@ END_VAR
 
 
 //====1.Edge Detection ====//
-StartEdge(CLK := IO.StartPB);
-ResetEdge(CLK := IO.ResetPB);
-BoxEdge(CLK := IO.BoxAtPusher);
+fbStartEdge(CLK := GVL_IO.xStartPB);
+fbResetEdge(CLK := GVL_IO.xResetPB);
+fbBoxEdge(CLK := GVL_IO.xBoxAtPusher);
 
 //==== 2. E-Stop always forces a fault ====//
-IF IO.EStop THEN
-	Step := 4;
+IF GVL_IO.xEStop THEN
+	iStep := 4;
 END_IF
 
 //==== 3. Run latch (it cannot run whilst faulted) ====//
-Running := (StartEdge.Q OR Running) AND NOT IO.StopPB AND NOT IO.EStop AND Step <> 4;
+xRunning := (fbStartEdge.Q OR xRunning) AND NOT GVL_IO.xStopPB AND NOT GVL_IO.xEStop AND iStep <> 4;
 
 //==== 4. If stopped mid-push, go back to step 1 ====//
-IF NOT Running AND (Step = 2 OR Step = 3) THEN
-	Step := 1;
+IF NOT xRunning AND (iStep = 2 OR iStep = 3) THEN
+	iStep := 1;
 END_IF
 
-//==== 5. Timeouts ====//
-PushTimer(IN := (Step = 2), PT := T#2S);
-RetractTimer(IN := (Step = 3), PT := T#2S);
+//==== 5a. Pusher ====//
+fbPusher(xPush := xRunning AND iStep = 2, 
+		xExtended := GVL_IO.xPusherExtended,
+		xRetracted := GVL_IO.xPusherRetracted);
 
 //==== 5b. Motor ====//
-MotorTimer(IN := IO.ConveyorMotor AND NOT IO.MotorRunning, PT := T#2S);
-	IF MotorTimer.Q THEN
-		Step := 4;
-	END_IF
+fbConveyor(xRun := xRunning AND iStep = 1,
+			xRunningFb := GVL_IO.xMotorRunning,
+			tFeedbackTimeout := T#100MS);
+IF fbConveyor.xFaultNoFeedback THEN
+	iStep := 4;
+END_IF
 
 //==== 6. The Sequence ====//
-CASE Step OF
+CASE iStep OF
 	1: //Conveying
-		IF Running AND BoxEdge.Q AND IO.BigBoxSensor AND IO.PusherRetracted THEN
-			Step := 2;
+		IF xRunning AND fbBoxEdge.Q AND GVL_IO.xBigBoxSensor AND GVL_IO.xPusherRetracted THEN
+			iStep := 2;
 		END_IF
 	
 	2: //Pushing
-		IF IO.PusherExtended THEN
-			Step := 3;
-		ELSIF PushTimer.Q THEN
-			Step := 4;
+		IF GVL_IO.xPusherExtended THEN
+			iStep := 3;
+		ELSIF fbPusher.xFaultExtend THEN
+			iStep := 4;
 		END_IF
 	
 	3: //Retracting
-		IF IO.PusherRetracted THEN
-			Step := 1;
-		ELSIF RetractTimer.Q THEN
-			Step := 4;
+		IF GVL_IO.xPusherRetracted THEN
+			iStep := 1;
+		ELSIF fbPusher.xFaultRetract THEN
+			iStep := 4;
 		END_IF
 	
 	4: //Fault
-		IF ResetEdge.Q AND NOT IO.EStop THEN
-			Step := 1;
+		IF fbResetEdge.Q AND NOT GVL_IO.xEStop THEN
+			iStep := 1;
 		END_IF
 		
 END_CASE
 
 //Outputs
-IO.ConveyorMotor 	:= Running AND Step = 1;
-IO.RunLight		:= Running;
-IO.Pusher		:= Running AND Step = 2;
-IO.FaultLight	:= Step = 4;
+GVL_IO.xConveyorMotor 	:= fbConveyor.xMotor;
+GVL_IO.xRunLight		:= xRunning;
+GVL_IO.xPusherValve		:= fbPusher.xValve;
+GVL_IO.xFaultLight	:= iStep = 4;
