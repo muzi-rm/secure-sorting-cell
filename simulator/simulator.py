@@ -20,6 +20,7 @@ spawn_timer = 0.0
 sorted_big = 0          # big boxes pushed into the bin (correct)
 passed_small = 0        # small boxes that reached the end (correct)
 wrong = 0               # mistakes: big box missed, or small box pushed
+heartbeat = 0           # counts up every loop so the PLC knows we're alive
 
 # ===== Connect to the PLC =====
 client = ModbusTcpClient(PLC_IP, port=502)
@@ -100,6 +101,8 @@ while True:
     value = (big_box_sensor * 1 + box_sensor * 2 + pusher_extended * 4
              + pusher_retracted * 8 + motor_running * 16)
     client.write_register(address=0, value=value)
+    heartbeat = (heartbeat + 1) % 65536          # count up, wrap back to 0 at 65536
+    client.write_register(address=1, value=heartbeat)   # holding register 1
 
     # ---------- Status line (every 0.5 s) ----------
     now = time.time()
