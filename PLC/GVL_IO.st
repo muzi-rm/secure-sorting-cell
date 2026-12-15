@@ -10,6 +10,11 @@ VAR_GLOBAL
 	xPusherExtended		: BOOL;		//True if the pusher is fully out
 	xMotorRunning		: BOOL;		//Feedback: motor actually running
 	xResetPB				: BOOL;		// Gets rid of the faults
+	xAckPB	: BOOL;
+	xManualSS	: BOOL;
+	xPusherJogPB	: BOOL;
+	xBeltJogPB	: BOOL;
+	wHeartbeat : WORD;
 	
 	// ==== OUTPUTS ====//
 	xConveyorMotor		: BOOL;		//Runs the belt
