@@ -8,8 +8,8 @@ This machine is a fixed speed, unidirectional belt conveyor that is driven by a 
 
 Conveyor: Uni-directional belt conveyor
 Motor: DOL started motor via contactor (xConveyerMotor), with run feedback (xMotorRunning)
-Pusher: Spring-return pneumatic cylinder, solenoid valve (xPusherValve); end of stroke sensors (xPusherExtended, xPusherRetracted)
-Sensors: Two position sensors: box at pusher (xBoxAtPusher). big box height sensor (xBigBoxSensor)
+Pusher: Spring-return pneumatic cylinder, solenoid valve (xPusherValve); end of stroke sensors (xPusherExtended, xPusherRetracted).
+Sensors: Two position sensors: box at pusher (xBoxAtPusher). big box height sensor (xBigBoxSensor).
 
 ## Modes:
 
