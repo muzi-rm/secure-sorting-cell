@@ -45,7 +45,7 @@ Manual mode allows the technician to move the belt and the pusher indivisually, 
 - The Manual/Auto selector switch allows the operator to switch between the two modes. 
 - The Manual controls can only become available once the machine is in the home position, which due to the pusher spring allows the pusher to home itself.
 - Jog Belt: The conveyor runs when the button is held down
-- Jog Pusher: The pusher is extended when the button is held down, and retracts when released
+- Jog Pusher: The pusher is extended when the button is held down and retracts when released
 - If the buttons are held at the same time, nothing moves
 - The alarms still work in the Manual mode. and when active the Manual mode is disabled
 
